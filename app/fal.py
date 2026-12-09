@@ -638,11 +638,13 @@ class FalClient:
             raise FalError(f"no {provider} key")
         refs = list(refs)[: int(spec["refs"])] if spec["refs"] else []
         cents = cents_of(model, quality if provider == "openai" else "medium")
+        if provider == "openai" and openai_images.server():
+            cents = 0  # a self-hosted server: nothing is spent, so nothing is charged
         last = "no answer"
         for _attempt in range(retries + 1):
             if self.stopped:
                 raise FalError("stopped")
-            if self._charge is not None:
+            if self._charge is not None and cents:
                 self._charge(cents, model)
             self.spent_cents += cents
             try:

@@ -2,7 +2,9 @@
 one spending ceiling over all of them, and the ledger of what was spent.
 
 An OpenAI key, for GPT Image straight from OpenAI, is stored as
-``app.openai.api_key`` (:mod:`app.openai_images`), and a Gemini key, for
+``app.openai.api_key`` (:mod:`app.openai_images`), with an optional address
+of a self-hosted server that speaks the same API (``app.openai.base_url``)
+and the size it paints at (``app.openai.size``), and a Gemini key, for
 Nano Banana straight from Google, as ``app.gemini.api_key``
 (:mod:`app.gemini_images`).
 
@@ -80,6 +82,8 @@ def for_admin(store: Any) -> dict[str, Any]:
         "has_key": bool(str(vals.get("api_key") or "").strip()),
         "openai_api_key": str(o_masked.get("api_key") or ""),
         "has_openai_key": bool(str(o_vals.get("api_key") or "").strip()),
+        "openai_base_url": str(o_vals.get("base_url") or "").strip(),
+        "openai_size": int(float(o_vals.get("size") or 0) or 0),
         "gemini_api_key": str(g_masked.get("api_key") or ""),
         "has_gemini_key": bool(str(g_vals.get("api_key") or "").strip()),
         "daily_usd": _usd(vals.get("daily_usd")),
@@ -110,15 +114,23 @@ def save(store: Any, form: dict[str, Any]) -> None:
     if "contact" in form:
         values["contact"] = " ".join(str(form.get("contact") or "").split())[:120]
     store.update_for_namespace("app", "fal", values, FIELDS)
+    openai_values: dict[str, Any] = {}
     if "openai_api_key" in form:
+        openai_values["api_key"] = str(form.get("openai_api_key") or "").strip()
+    if "openai_base_url" in form:
+        from app.openai_images import clean_base_url
+
+        openai_values["base_url"] = clean_base_url(str(form.get("openai_base_url") or ""))
+    if "openai_size" in form:
+        try:
+            edge = int(float(str(form.get("openai_size") or 0)))
+        except ValueError:
+            edge = 0
+        openai_values["size"] = max(0, min(edge, 2048))
+    if openai_values:
         from app import openai_images
 
-        store.update_for_namespace(
-            "app",
-            "openai",
-            {"api_key": str(form.get("openai_api_key") or "").strip()},
-            openai_images.FIELDS,
-        )
+        store.update_for_namespace("app", "openai", openai_values, openai_images.FIELDS)
     if "gemini_api_key" in form:
         from app import gemini_images
 

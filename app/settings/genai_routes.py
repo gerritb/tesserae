@@ -176,7 +176,14 @@ def genai_check() -> Response:
 @bp.post("/settings/genai/check-openai")
 def genai_check_openai() -> Response:
     """Check the OpenAI key by listing the account's models, which costs
-    nothing; a new key OpenAI accepts is saved, as with the fal.ai key."""
+    nothing; a new key OpenAI accepts is saved, as with the fal.ai key. A
+    server address and size on the form are saved first, so Check asks the
+    server that was typed in."""
+    server_fields = {
+        k: request.form[k] for k in ("openai_base_url", "openai_size") if k in request.form
+    }
+    if server_fields:
+        genai.save(settings_store(), server_fields)
     posted = str(request.form.get("openai_api_key") or "").strip()
     fresh = bool(posted) and posted != SECRET_MASK
     key = posted if fresh else openai_images.resolve_key()
