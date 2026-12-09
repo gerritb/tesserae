@@ -19,7 +19,9 @@ address under Settings (``app.openai.base_url``, else ``OPENAI_BASE_URL``)
 and every call goes there instead of OpenAI. Such a server needs no key, so
 with an address set the key is optional; it paints at the size set for it
 (``app.openai.size``, the longer edge in pixels) rather than GPT Image's
-fixed sizes, and costs nothing, so the budget is not charged for it.
+fixed sizes, is given longer to answer (it paints one picture at a time,
+so a widget's batch queues there), and costs nothing, so the budget is
+not charged for it.
 """
 
 from __future__ import annotations
@@ -38,6 +40,9 @@ API_BASE = "https://api.openai.com/v1"
 MODEL = "gpt-image-2"
 USER_AGENT = "tesserae/artwork"
 TIMEOUT_S = 180.0
+# How long a self-hosted server may take for one picture. It paints one at a
+# time, so a widget that starts several waits for the ones ahead in its queue.
+SERVER_TIMEOUT_S = 600.0
 MAX_REFS = 16
 MAX_REF_BYTES = 20 * 1024 * 1024
 FIELDS: list[dict[str, Any]] = [
@@ -244,6 +249,8 @@ def generate(
     the Images API size nearest ``aspect``. Raises :class:`OpenAIError`."""
     if not key:
         raise OpenAIError("no OpenAI key")
+    if server():
+        timeout = max(timeout, SERVER_TIMEOUT_S)
     fields = {
         "model": MODEL,
         "prompt": prompt,

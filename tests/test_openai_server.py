@@ -185,3 +185,17 @@ def test_the_page_saves_the_server_and_check_uses_it(
     assert vals["base_url"] == "http://nas:1234/v1" and int(vals["size"]) == 800
     page = client.get("/settings/genai").get_data(as_text=True)
     assert "Own server" in page and "http://nas:1234/v1" in page
+
+
+def test_a_server_is_given_longer_than_openai(monkeypatch: pytest.MonkeyPatch) -> None:
+    waited: list[float] = []
+
+    def fake_post(url: str, body: bytes, content_type: str, key: str, timeout: float) -> Any:
+        waited.append(timeout)
+        return {"data": [{"b64_json": base64.b64encode(JPEG).decode()}]}
+
+    monkeypatch.setattr(openai_images, "_post", fake_post)
+    openai_images.generate("sk-test", "p", refs=[REF])
+    monkeypatch.setenv("OPENAI_BASE_URL", SERVER)
+    openai_images.generate(openai_images.NO_KEY, "p", refs=[REF])
+    assert waited == [openai_images.TIMEOUT_S, openai_images.SERVER_TIMEOUT_S]
