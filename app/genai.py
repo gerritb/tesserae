@@ -7,7 +7,9 @@ Nano Banana straight from Google, as ``app.gemini.api_key``
 (:mod:`app.gemini_images`). A self-hosted image server, for any painting
 when "Self-hosted" is the image service, is stored as ``app.image_server``:
 its address, the size it paints at and an optional key of its own
-(:mod:`app.image_server`).
+(:mod:`app.image_server`). A self-hosted language model that widgets can
+share is stored as ``app.text_ai``: its address, model and optional key
+(:mod:`app.text_ai`).
 
 The fal.ai key is stored as ``app.fal.api_key`` (where :func:`app.fal.resolve_key`
 already looks after a widget's own key). The ceilings are US dollars a day
@@ -67,8 +69,10 @@ def for_admin(store: Any) -> dict[str, Any]:
     """The same with the key masked, for the form."""
     vals = store.get_for_runtime("app", "fal", FIELDS)
     masked = store.get_for_admin("app", "fal", FIELDS)
-    from app import gemini_images, image_server, kie_images, openai_images
+    from app import gemini_images, image_server, kie_images, openai_images, text_ai
 
+    t_vals = store.get_for_runtime("app", "text_ai", text_ai.FIELDS)
+    t_masked = store.get_for_admin("app", "text_ai", text_ai.FIELDS)
     s_vals = store.get_for_runtime("app", "image_server", image_server.FIELDS)
     s_masked = store.get_for_admin("app", "image_server", image_server.FIELDS)
     o_vals = store.get_for_runtime("app", "openai", openai_images.FIELDS)
@@ -89,6 +93,13 @@ def for_admin(store: Any) -> dict[str, Any]:
         "server_size": _edge(s_vals.get("size")),
         "server_api_key": str(s_masked.get("api_key") or ""),
         "has_server_key": bool(str(s_vals.get("api_key") or "").strip()),
+        "server_model": str(s_vals.get("model") or "").strip(),
+        "server_timeout": _whole(s_vals.get("timeout"), 3600),
+        "llm_url": str(t_vals.get("url") or "").strip(),
+        "llm_model": str(t_vals.get("model") or "").strip(),
+        "llm_api_key": str(t_masked.get("api_key") or ""),
+        "llm_thinking": str(t_vals.get("thinking") or "") == "on",
+        "llm_timeout": _whole(t_vals.get("timeout"), 1800),
         "gemini_api_key": str(g_masked.get("api_key") or ""),
         "has_gemini_key": bool(str(g_vals.get("api_key") or "").strip()),
         "daily_usd": _usd(vals.get("daily_usd")),
@@ -137,10 +148,32 @@ def save(store: Any, form: dict[str, Any]) -> None:
         server_values["size"] = _edge(form.get("server_size"))
     if "server_api_key" in form:
         server_values["api_key"] = str(form.get("server_api_key") or "").strip()
+    if "server_model" in form:
+        server_values["model"] = " ".join(str(form.get("server_model") or "").split())[:200]
+    if "server_timeout" in form:
+        server_values["timeout"] = _whole(form.get("server_timeout"), 3600)
     if server_values:
         from app import image_server
 
         store.update_for_namespace("app", "image_server", server_values, image_server.FIELDS)
+    llm_values: dict[str, Any] = {}
+    if "llm_url" in form:
+        from app.text_ai import clean_url as clean_llm_url
+
+        llm_values["url"] = clean_llm_url(str(form.get("llm_url") or ""))
+    if "llm_model" in form:
+        llm_values["model"] = " ".join(str(form.get("llm_model") or "").split())[:200]
+    if "llm_api_key" in form:
+        llm_values["api_key"] = str(form.get("llm_api_key") or "").strip()
+    if "llm_model" in form:
+        # the thinking box is on the same form: unticked, a browser sends nothing
+        llm_values["thinking"] = "on" if form.get("llm_thinking") else ""
+    if "llm_timeout" in form:
+        llm_values["timeout"] = _whole(form.get("llm_timeout"), 1800)
+    if llm_values:
+        from app import text_ai
+
+        store.update_for_namespace("app", "text_ai", llm_values, text_ai.FIELDS)
     if "gemini_api_key" in form:
         from app import gemini_images
 
@@ -156,6 +189,15 @@ def ceilings(store: Any) -> tuple[int, int]:
     """(daily, monthly) in US cents; UNLIMITED for 0."""
     s = settings(store)
     return _cents(s["daily_usd"]), _cents(s["monthly_usd"])
+
+
+def _whole(raw: Any, most: int) -> int:
+    """A whole number of seconds from 0 (the default) to ``most``."""
+    try:
+        got = int(float(str(raw or 0)))
+    except ValueError:
+        return 0
+    return max(0, min(got, most))
 
 
 def _edge(raw: Any) -> int:

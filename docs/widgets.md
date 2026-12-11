@@ -1093,11 +1093,40 @@ Choose **Self-hosted** as the image service and set its address under `app.image
 `app.image_server.size` (`TESSERAE_IMAGE_SERVER_SIZE`) is the longer edge it paints at, 1024 when unset; the other edge follows the widget's aspect, in multiples of 16.
 A key is optional: the server is sent only `app.image_server.api_key` (`TESSERAE_IMAGE_SERVER_KEY`), never the OpenAI key, and no `Authorization` header when it has none.
 Every edit and text-to-picture call then goes there whatever model the widget asked for (as the direct models `own_server` and `own_server_t2i`), and costs nothing, so nothing is charged to a budget or written to the ledger.
-Each picture may take up to ten minutes, as such servers paint one at a time and queue the rest.
+`app.image_server.model` (`TESSERAE_IMAGE_SERVER_MODEL`) names the model for a server that has several, such as LocalAI; it is `default` when unset, which a server with one model ignores.
+Each picture may take up to ten minutes, as such servers paint one at a time and queue the rest; `app.image_server.timeout` (`TESSERAE_IMAGE_SERVER_TIMEOUT`) sets other seconds, from 30 to 3600.
+Steps, guidance and sampler stay the server's own settings, as each server names them differently.
 Under Automatic it paints only when no fal.ai, Gemini or OpenAI key can.
 
 It has been tried with stable-diffusion.cpp's `sd-server` (Vulkan, on a Radeon 890M) running FLUX.2 klein 4B at 4 steps and cfg 1: about 30 seconds a picture at 800 pixels, 50 to 70 at 1024.
 Klein follows a short, direct prompt best: with a widget's long prompt it tends to copy what the photograph shows, such as lowered landing gear, so a widget that lets the operator set the prompt pays off here.
+
+### Text from a self-hosted language model: `app.text_ai`
+
+A widget that writes text, such as a summary or a brief, can use the language model set up under Settings › Generative AI instead of a key and provider of its own.
+It is any server on your network that speaks OpenAI's Chat Completions API: llama.cpp's `llama-server`, Ollama, LocalAI, vLLM and the like.
+Its address is `app.text_ai.url` (`TESSERAE_LLM_URL`), the model `app.text_ai.model` (`TESSERAE_LLM_MODEL`; a server with one model loaded takes any name), and an optional key `app.text_ai.api_key` (`TESSERAE_LLM_KEY`), the only key it is ever sent.
+Guard the import, as it is new:
+
+```python
+try:
+    from app import text_ai
+except ImportError:  # an older Tesserae
+    text_ai = None
+
+if text_ai is not None and text_ai.available():
+    try:
+        summary = text_ai.complete(prompt, system="You write for a small e-ink panel.", max_tokens=200)
+    except text_ai.TextAIError as err:
+        summary = ""  # str(err) is a sentence for the cell
+```
+
+`complete` returns the answer alone.
+A model that thinks before answering is asked not to (`chat_template_kwargs.enable_thinking`, which other servers ignore) unless `app.text_ai.thinking` (`TESSERAE_LLM_THINKING=on`) is set, and any `<think>` block that comes back is dropped.
+It waits up to two minutes, as a home machine may be busy with another request, or the seconds set in `app.text_ai.timeout` (`TESSERAE_LLM_TIMEOUT`); a widget may pass its own `timeout`. Call it from `fetch` or a worker thread, never while the page draws.
+Nothing is charged or written to the ledger.
+
+It has been tried with `llama-server` running Qwen4 35B-A3B on a Radeon 890M: about one to three seconds for a sentence with thinking off.
 
 ### Pictures from Wikimedia Commons: `app.commons`
 

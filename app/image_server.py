@@ -5,7 +5,10 @@ Chosen as "Self-hosted" under Settings › Generative AI. Its address, the size
 it paints at and an optional key of its own are stored as
 ``app.image_server.url``, ``.size`` and ``.api_key``; the environment's
 ``TESSERAE_IMAGE_SERVER_URL``, ``TESSERAE_IMAGE_SERVER_SIZE`` and
-``TESSERAE_IMAGE_SERVER_KEY`` stand in for any left unset. With it chosen,
+``TESSERAE_IMAGE_SERVER_KEY`` stand in for any left unset. ``.model``
+(``TESSERAE_IMAGE_SERVER_MODEL``) names the model for a server that has
+several, and ``.timeout`` (``TESSERAE_IMAGE_SERVER_TIMEOUT``) is how many
+seconds one picture may take. With it chosen,
 :class:`app.fal.FalClient` sends every edit and text-to-picture call there,
 whatever model a widget asked for.
 
@@ -35,6 +38,8 @@ FIELDS: list[dict[str, Any]] = [
     {"name": "url", "type": "string", "default": ""},
     {"name": "size", "type": "number", "default": 0},
     {"name": "api_key", "secret": True},
+    {"name": "model", "type": "string", "default": ""},
+    {"name": "timeout", "type": "number", "default": 0},
 ]
 # What every "is there a key" gate is given when the server has an address
 # but no key: such servers ignore the header, and none is sent.
@@ -45,8 +50,10 @@ DEFAULT_EDGE = 1024
 # How long one picture may take. The server paints one at a time, so a
 # widget that starts several waits for the ones ahead of it.
 TIMEOUT_S = 600.0
-# The model named in a request; a server with one model loaded ignores it.
+# The model named when none is set; a server with one model loaded ignores it.
 MODEL = "default"
+# What a time limit may be set to, in seconds.
+TIMEOUT_RANGE = (30, 3600)
 
 _BOUND_STORE: Any = None
 
@@ -106,6 +113,29 @@ def edge() -> int:
     except (TypeError, ValueError):
         return DEFAULT_EDGE
     return max(256, min(px, 2048)) if px > 0 else DEFAULT_EDGE
+
+
+def model() -> str:
+    """The model to ask for."""
+    return (
+        _setting("model") or os.environ.get("TESSERAE_IMAGE_SERVER_MODEL", "").strip() or MODEL
+    )
+
+
+def seconds(raw: Any, default: float, bounds: tuple[int, int] = TIMEOUT_RANGE) -> float:
+    """A time limit as set: within ``bounds``, else ``default`` when unset."""
+    try:
+        got = float(raw)
+    except (TypeError, ValueError):
+        return default
+    return float(max(bounds[0], min(got, bounds[1]))) if got > 0 else default
+
+
+def time_limit() -> float:
+    """How long one picture may take, in seconds."""
+    return seconds(
+        _setting("timeout") or os.environ.get("TESSERAE_IMAGE_SERVER_TIMEOUT", ""), TIMEOUT_S
+    )
 
 
 def own_key() -> str:
@@ -175,15 +205,16 @@ def generate(
     *,
     refs: Sequence[str] = (),
     aspect: str = "4:3",
-    timeout: float = TIMEOUT_S,
+    timeout: float | None = None,
 ) -> bytes:
     """One picture: an edit from ``refs`` when there are any, else one from
     words alone, at the size set for the server. Raises :class:`ImageServerError`."""
     base = url()
     if not base:
         raise ImageServerError("no image server address")
+    wait = time_limit() if timeout is None else timeout
     fields = {
-        "model": MODEL,
+        "model": model(),
         "prompt": prompt,
         "size": size_for(aspect, edge()),
         "output_format": "jpeg",
@@ -196,7 +227,7 @@ def generate(
                 for r in list(refs)[: openai_images.MAX_REFS]
             ]
             body, ctype = openai_images._multipart(fields, files)
-            answer = _post(f"{base}/images/edits", body, ctype, key, timeout)
+            answer = _post(f"{base}/images/edits", body, ctype, key, wait)
         else:
             payload = {k: (1 if k == "n" else v) for k, v in fields.items()}
             answer = _post(
@@ -204,7 +235,7 @@ def generate(
                 json.dumps(payload).encode("utf-8"),
                 "application/json",
                 key,
-                timeout,
+                wait,
             )
     except openai_images.OpenAIError as err:
         raise ImageServerError(str(err)) from err

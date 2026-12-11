@@ -93,18 +93,22 @@
       <div class="dx-genai-keyrow">
         <input id="genai-server-key" type="password" name="server_api_key" value="{{ form.server_api_key }}"
                autocomplete="off" spellcheck="false" placeholder="Key (only if the server asks for one)" aria-label="Image server key">
+        <input id="genai-server-model" type="text" name="server_model" value="{{ form.server_model }}"
+               autocomplete="off" spellcheck="false" placeholder="Model (if it has several)" aria-label="Image model name" style="max-width: 14em">
+        <input id="genai-server-timeout" type="number" name="server_timeout" value="{{ form.server_timeout or '' }}"
+               min="0" max="3600" step="10" placeholder="600" aria-label="Seconds per picture" title="Seconds one picture may take (empty: 600)" style="max-width: 7em">
       </div>
       <p class="help">
         {% if checked_server %}
           <span class="dx-pill {{ 'is-ok' if check_server_ok else 'is-danger' }}">{{ 'Answered' if check_server_ok else 'No answer' }}</span> {{ checked_server }}
         {% elif form.server_url and form.image_service == 'server' %}
-          <span class="dx-pill is-ok">In use</span> Every painting goes to {{ form.server_url }} at {{ form.server_size or 1024 }} pixels on the longer edge, and is not charged to the budget.
+          <span class="dx-pill is-ok">In use</span> Every painting goes to {{ form.server_url }}{% if form.server_model %} ({{ form.server_model }}){% endif %} at {{ form.server_size or 1024 }} pixels on the longer edge, with up to {{ form.server_timeout or 600 }} seconds each, and is not charged to the budget.
         {% elif form.server_url %}
           <span class="dx-pill is-neutral">Set</span> Used when Self-hosted is the image service above, or under Automatic when nothing else can paint.
         {% elif env_server %}
           <span class="dx-pill is-neutral">From the environment</span> TESSERAE_IMAGE_SERVER_URL is set for this server; an address saved here takes its place.
         {% else %}
-          <span class="dx-pill is-neutral">Optional</span> A server on your network that speaks OpenAI's Images API, such as stable-diffusion.cpp's sd-server or LocalAI. The number is the longer edge it paints at (empty: 1024). It gets only its own key, never the OpenAI one.
+          <span class="dx-pill is-neutral">Optional</span> A server on your network that speaks OpenAI's Images API, such as stable-diffusion.cpp's sd-server or LocalAI. The number is the longer edge it paints at (empty: 1024); the other edge follows each widget's shape. Name a model only if the server has several. The last box is how many seconds one picture may take (empty: 600). It gets only its own key, never the OpenAI one.
         {% endif %}
       </p>
     </div>
@@ -125,6 +129,35 @@
           <span class="dx-pill is-neutral">From the environment</span> GEMINI_API_KEY or GOOGLE_API_KEY is set for this server; a key saved here takes its place.
         {% else %}
           <span class="dx-pill is-neutral">Optional</span> With a key from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>, Nano Banana is painted there directly, and an install with no fal.ai key can still paint.
+        {% endif %}
+      </p>
+    </div>
+    <div class="field">
+      <label for="genai-llm-url">Self-hosted language model</label>
+      <div class="dx-genai-keyrow">
+        <input id="genai-llm-url" type="url" name="llm_url" value="{{ form.llm_url }}"
+               autocomplete="off" spellcheck="false" placeholder="http://192.168.1.20:8080/v1">
+        <input id="genai-llm-model" type="text" name="llm_model" value="{{ form.llm_model }}"
+               autocomplete="off" spellcheck="false" placeholder="Model" aria-label="Model name" style="max-width: 12em">
+        <button type="submit" class="btn" formaction="{{ url_for('auth.genai_check_llm') }}">Check</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+      <div class="dx-genai-keyrow">
+        <input id="genai-llm-key" type="password" name="llm_api_key" value="{{ form.llm_api_key }}"
+               autocomplete="off" spellcheck="false" placeholder="Key (only if the server asks for one)" aria-label="Language model key">
+        <input id="genai-llm-timeout" type="number" name="llm_timeout" value="{{ form.llm_timeout or '' }}"
+               min="0" max="1800" step="10" placeholder="120" aria-label="Seconds per answer" title="Seconds an answer may take (empty: 120)" style="max-width: 7em">
+        <label class="checkbox"><input type="checkbox" name="llm_thinking" value="on" {{ 'checked' if form.llm_thinking else '' }}> Let it think first</label>
+      </div>
+      <p class="help">
+        {% if checked_llm %}
+          <span class="dx-pill {{ 'is-ok' if check_llm_ok else 'is-danger' }}">{{ 'Answered' if check_llm_ok else 'No answer' }}</span> {{ checked_llm }}
+        {% elif form.llm_url %}
+          <span class="dx-pill is-ok">Set</span> Widgets that write text can use {{ form.llm_url }}{% if form.llm_model %} ({{ form.llm_model }}){% endif %} instead of a key of their own, with up to {{ form.llm_timeout or 120 }} seconds an answer{% if form.llm_thinking %}, thinking first{% else %} and no thinking{% endif %}.
+        {% elif env_llm %}
+          <span class="dx-pill is-neutral">From the environment</span> TESSERAE_LLM_URL is set for this server; an address saved here takes its place.
+        {% else %}
+          <span class="dx-pill is-neutral">Optional</span> A server on your network that speaks OpenAI's Chat Completions API, such as llama.cpp's llama-server, Ollama or LocalAI, for widgets that write summaries or briefs. The model may stay empty when the server has one loaded. A model that thinks answers faster with thinking off; tick it for harder tasks, and allow more seconds.
         {% endif %}
       </p>
     </div>
