@@ -25,7 +25,7 @@
     <div class="field">
       <label for="genai-service">Image service</label>
       <select id="genai-service" name="image_service">
-        {% for value, label in [('auto', 'Automatic (existing routing)'), ('fal', 'fal.ai'), ('gemini', 'Gemini'), ('openai', 'OpenAI'), ('server', 'Own server'), ('kie', 'kie.ai (Nano Banana)')] %}
+        {% for value, label in [('auto', 'Automatic (existing routing)'), ('fal', 'fal.ai'), ('gemini', 'Gemini'), ('openai', 'OpenAI'), ('server', 'Self-hosted'), ('kie', 'kie.ai (Nano Banana)')] %}
         <option value="{{ value }}" {{ 'selected' if form.image_service == value else '' }}>{{ label }}</option>
         {% endfor %}
       </select>
@@ -81,7 +81,7 @@
       </p>
     </div>
     <div class="field">
-      <label for="genai-server-url">Own image server</label>
+      <label for="genai-server-url">Self-hosted image server</label>
       <div class="dx-genai-keyrow">
         <input id="genai-server-url" type="url" name="server_url" value="{{ form.server_url }}"
                autocomplete="off" spellcheck="false" placeholder="http://192.168.1.20:1234/v1">
@@ -100,7 +100,7 @@
         {% elif form.server_url and form.image_service == 'server' %}
           <span class="dx-pill is-ok">In use</span> Every painting goes to {{ form.server_url }} at {{ form.server_size or 1024 }} pixels on the longer edge, and is not charged to the budget.
         {% elif form.server_url %}
-          <span class="dx-pill is-neutral">Set</span> Used when Own server is the image service above, or under Automatic when nothing else can paint.
+          <span class="dx-pill is-neutral">Set</span> Used when Self-hosted is the image service above, or under Automatic when nothing else can paint.
         {% elif env_server %}
           <span class="dx-pill is-neutral">From the environment</span> TESSERAE_IMAGE_SERVER_URL is set for this server; an address saved here takes its place.
         {% else %}

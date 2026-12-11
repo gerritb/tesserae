@@ -4,8 +4,8 @@ one spending ceiling over all of them, and the ledger of what was spent.
 An OpenAI key, for GPT Image straight from OpenAI, is stored as
 ``app.openai.api_key`` (:mod:`app.openai_images`), and a Gemini key, for
 Nano Banana straight from Google, as ``app.gemini.api_key``
-(:mod:`app.gemini_images`). An image server of your own, for any painting
-when "Own server" is the image service, is stored as ``app.image_server``:
+(:mod:`app.gemini_images`). A self-hosted image server, for any painting
+when "Self-hosted" is the image service, is stored as ``app.image_server``:
 its address, the size it paints at and an optional key of its own
 (:mod:`app.image_server`).
 

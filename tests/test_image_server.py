@@ -1,5 +1,5 @@
-"""An image server of your own (stable-diffusion.cpp's sd-server, LocalAI and
-the like) as its own image service, "Own server": its address, size and
+"""A self-hosted image server (stable-diffusion.cpp's sd-server, LocalAI and
+the like) as its own image service, "Self-hosted": its address, size and
 optional key under Settings › Generative AI, never the OpenAI key, nothing
 charged, and OpenAI still there beside it. No network: every call is faked."""
 

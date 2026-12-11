@@ -19,9 +19,9 @@ price. Nano Banana can likewise go straight to Google
 ``nano_banana_pro`` and ``nano_banana_t2i`` calls are sent there. With no
 fal.ai key at all, every edit or text-to-picture call falls back to Nano
 Banana on Google when there is a Gemini key, else GPT Image on OpenAI,
-else an image server of your own.
+else a self-hosted image server.
 
-With "Own server" chosen as the image service, every edit and
+With "Self-hosted" chosen as the image service, every edit and
 text-to-picture call goes to that server (:mod:`app.image_server`), which is
 sent only its own key and charged nothing.
 """
@@ -132,11 +132,11 @@ MODELS: dict[str, dict[str, Any]] = {
         "refs": 0,
         "direct": "openai",
     },
-    # Any model sent to an image server of your own (:mod:`app.image_server`)
-    # when "Own server" is the image service. It costs nothing.
+    # Any model sent to a self-hosted image server (:mod:`app.image_server`)
+    # when "Self-hosted" is the image service. It costs nothing.
     "own_server": {
         "endpoint": "server:images/edits",
-        "label": "Own image server",
+        "label": "Self-hosted image server",
         "cents": 0,
         "kind": "edit",
         "refs": 16,
@@ -144,7 +144,7 @@ MODELS: dict[str, dict[str, Any]] = {
     },
     "own_server_t2i": {
         "endpoint": "server:images/generations",
-        "label": "Own image server",
+        "label": "Self-hosted image server",
         "cents": 0,
         "kind": "t2i",
         "refs": 0,

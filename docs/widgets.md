@@ -1088,8 +1088,8 @@ Without a fal.ai key, other edits and text-to-picture calls use Nano Banana if a
 `gpt_image` still uses OpenAI when both keys are set.
 Widgets keep calling `job.fal.generate`; reference-image URLs are fetched through `app.net_guard`.
 
-An image server of your own can paint instead: any server on your network that speaks OpenAI's Images API (`/images/edits` and `/images/generations`, answering with `b64_json`).
-Choose **Own server** as the image service and set its address under `app.image_server.url`, falling back to `TESSERAE_IMAGE_SERVER_URL`.
+A self-hosted image server can paint instead: any server on your network that speaks OpenAI's Images API (`/images/edits` and `/images/generations`, answering with `b64_json`).
+Choose **Self-hosted** as the image service and set its address under `app.image_server.url`, falling back to `TESSERAE_IMAGE_SERVER_URL`.
 `app.image_server.size` (`TESSERAE_IMAGE_SERVER_SIZE`) is the longer edge it paints at, 1024 when unset; the other edge follows the widget's aspect, in multiples of 16.
 A key is optional: the server is sent only `app.image_server.api_key` (`TESSERAE_IMAGE_SERVER_KEY`), never the OpenAI key, and no `Authorization` header when it has none.
 Every edit and text-to-picture call then goes there whatever model the widget asked for (as the direct models `own_server` and `own_server_t2i`), and costs nothing, so nothing is charged to a budget or written to the ledger.
