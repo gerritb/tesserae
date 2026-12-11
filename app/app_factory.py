@@ -1391,13 +1391,14 @@ def create_app(
     deck_routes.register(app)
     send_routes.register(app)
     history_routes.register(app)
-    from app import gemini_images, image_server, kie_images, openai_images
+    from app import gemini_images, image_server, kie_images, openai_images, text_ai
 
     openai_images.bind_store(app.config.get("SETTINGS_STORE"))
     from app import renderer as _renderer
 
     _renderer.bind_settings(app.config.get("SETTINGS_STORE"))
     image_server.bind_store(app.config.get("SETTINGS_STORE"))
+    text_ai.bind_store(app.config.get("SETTINGS_STORE"))
     gemini_images.bind_store(app.config.get("SETTINGS_STORE"))
     kie_images.bind_store(
         app.config.get("SETTINGS_STORE"), Path(app.config["DATA_ROOT"]) / "artwork" / "kie_tasks"

@@ -247,3 +247,38 @@ def test_the_page_saves_the_server_and_check_uses_it(
     client.post("/settings/genai", data={"image_service": "server"})
     page = client.get("/settings/genai").get_data(as_text=True)
     assert "In use" in page and "http://nas:1234/v1" in page
+
+
+def test_a_model_and_time_limit_can_be_set(
+    sent: list[dict[str, Any]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TESSERAE_IMAGE_SERVER_URL", SERVER)
+    image_server.generate(image_server.NO_KEY, "p", refs=[REF])
+    assert b'name="model"\r\n\r\ndefault' in sent[0]["body"]
+    assert sent[0]["timeout"] == image_server.TIMEOUT_S
+    monkeypatch.setenv("TESSERAE_IMAGE_SERVER_MODEL", "flux-2-klein")
+    monkeypatch.setenv("TESSERAE_IMAGE_SERVER_TIMEOUT", "900")
+    image_server.generate(image_server.NO_KEY, "p")
+    assert b'"model": "flux-2-klein"' in sent[1]["body"] and sent[1]["timeout"] == 900
+    monkeypatch.setenv("TESSERAE_IMAGE_SERVER_TIMEOUT", "5")
+    assert image_server.time_limit() == 30
+
+
+def test_the_page_saves_the_model_and_time_limit(app: Flask) -> None:
+    client = app.test_client()
+    client.post("/setup", data={"password": "abcdefgh", "password_confirm": "abcdefgh"})
+    client.post(
+        "/settings/genai",
+        data={
+            "image_service": "server",
+            "server_url": SERVER,
+            "server_size": "1024",
+            "server_api_key": "",
+            "server_model": "flux-2-klein",
+            "server_timeout": "900",
+        },
+    )
+    with app.app_context():
+        assert image_server.model() == "flux-2-klein" and image_server.time_limit() == 900
+    page = client.get("/settings/genai").get_data(as_text=True)
+    assert "(flux-2-klein) at 1024 pixels" in page and "up to 900 seconds" in page

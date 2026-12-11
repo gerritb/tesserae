@@ -19,6 +19,7 @@ from app import (
     image_server,
     kie_images,
     openai_images,
+    text_ai,
 )
 from app.state.settings_store import SECRET_MASK
 
@@ -149,6 +150,9 @@ def genai_index() -> str:
         and not form["server_url"],
         checked_server=request.args.get("checked_server", ""),
         check_server_ok=request.args.get("ok_server") == "1",
+        env_llm=bool(os.environ.get("TESSERAE_LLM_URL", "").strip()) and not form["llm_url"],
+        checked_llm=request.args.get("checked_llm", ""),
+        check_llm_ok=request.args.get("ok_llm") == "1",
         daily=daily,
         monthly=monthly,
         summary=summary,
@@ -208,12 +212,34 @@ def genai_check_server() -> Response:
         settings_store(),
         {
             k: request.form[k]
-            for k in ("server_url", "server_size", "server_api_key")
+            for k in (
+                "server_url",
+                "server_size",
+                "server_api_key",
+                "server_model",
+                "server_timeout",
+            )
             if k in request.form
         },
     )
     ok, note = image_server.check()
     return redirect(url_for("auth.genai_index", checked_server=note, ok_server="1" if ok else "0"))
+
+
+@bp.post("/settings/genai/check-llm")
+def genai_check_llm() -> Response:
+    """Save the language model's address, model and key as typed, then ask
+    it for its models, which costs no tokens."""
+    genai.save(
+        settings_store(),
+        {
+            k: request.form[k]
+            for k in ("llm_url", "llm_model", "llm_api_key", "llm_thinking", "llm_timeout")
+            if k in request.form
+        },
+    )
+    ok, note = text_ai.check()
+    return redirect(url_for("auth.genai_index", checked_llm=note, ok_llm="1" if ok else "0"))
 
 
 @bp.post("/settings/genai/check-gemini")
