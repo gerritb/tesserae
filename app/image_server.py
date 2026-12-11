@@ -1,7 +1,7 @@
-"""An image server of your own: one on your network that speaks OpenAI's
+"""A self-hosted image server: one on your network that speaks OpenAI's
 Images API, such as stable-diffusion.cpp's ``sd-server`` or LocalAI.
 
-Chosen as "Own server" under Settings › Generative AI. Its address, the size
+Chosen as "Self-hosted" under Settings › Generative AI. Its address, the size
 it paints at and an optional key of its own are stored as
 ``app.image_server.url``, ``.size`` and ``.api_key``; the environment's
 ``TESSERAE_IMAGE_SERVER_URL``, ``TESSERAE_IMAGE_SERVER_SIZE`` and
